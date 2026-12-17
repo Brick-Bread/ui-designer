@@ -52,7 +52,7 @@ export function runCheck(d: Design): { score: number; findings: Finding[] } {
 
   walk(d.nodes, (n, parents) => {
     const s = n.style;
-    if (n.hidden) return;
+    if (n.hidden || n.reference || parents.some((p) => p.hidden)) return;
     const txt = n.text ?? '';
     if (TEXT_TYPES.includes(n.type)) texts.push(n);
 

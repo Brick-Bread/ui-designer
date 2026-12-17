@@ -15,6 +15,7 @@ export function TopBar() {
   const snap = useStore((s) => s.snap);
   const canUndo = useStore((s) => s.past.length > 0);
   const canRedo = useStore((s) => s.future.length > 0);
+  const saveError = useStore((s) => s.saveError);
   const { set, update, undo, redo, replaceDesign } = useStore.getState();
   const file = useRef<HTMLInputElement>(null);
 
@@ -60,7 +61,9 @@ export function TopBar() {
       </div>
       <div className="tb-right">
         <input ref={file} type="file" accept="application/json,.json" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) importFile(f); e.target.value = ''; }} />
-        <button className="btn" onClick={() => file.current?.click()}>Import</button>
+        {saveError && <span className="save-err" title="The design is too big for browser storage (usually a large screenshot). Use Export to keep it.">Not autosaved</span>}
+        <button className="btn" onClick={() => set({ importOpen: true })} title="Import a website from a link or the browser extension">Import site</button>
+        <button className="btn" onClick={() => file.current?.click()} title="Open a .uidesign.json file">Open</button>
         <button className="btn" onClick={() => download(`${slug(name)}.uidesign.json`, JSON.stringify(useStore.getState().design, null, 2), 'application/json')}>Export</button>
         <button className="btn primary" onClick={() => set({ promptOpen: true, mode: 'edit' })}>Generate Claude prompt</button>
       </div>

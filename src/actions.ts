@@ -2,7 +2,7 @@ import { useStore } from './store';
 import type { NodeStyle, UINode } from './types';
 import { cloneFresh, contains, findList, findNode, isContainer, isRootId, removeNode } from './tree';
 import { makeNode } from './defaults';
-import { googleFontUrl } from './fonts';
+import { googleFontUrl, primaryFont } from './fonts';
 
 const S = () => useStore.getState();
 
@@ -154,8 +154,10 @@ export function setNode(id: string, patch: Partial<UINode>) {
 }
 
 const loaded = new Set<string>();
-export function ensureFont(name: string) {
+export function ensureFont(full: string) {
+  const name = full ? primaryFont(full) : '';
   if (!name || name.startsWith('$') || loaded.has(name)) return;
+  if (/^(system-ui|-apple-system|blinkmacsystemfont|segoe ui|helvetica( neue)?|arial|georgia|times( new roman)?|courier( new)?|menlo|monaco|consolas|verdana|tahoma|sf pro.*|sans-serif|serif|monospace)$/i.test(name)) return;
   loaded.add(name);
   const l = document.createElement('link');
   l.rel = 'stylesheet';

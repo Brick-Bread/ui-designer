@@ -1,0 +1,42 @@
+name: Release extension
+
+# Run manually after bumping "version" in package.json.
+# With AMO_JWT_ISSUER / AMO_JWT_SECRET secrets set, the Firefox build is signed by Mozilla (free, unlisted)
+# and the editor's "Add to Firefox" button becomes a one-click install.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    env:
+      AMO_JWT_ISSUER: ${{ secrets.AMO_JWT_ISSUER }}
+      AMO_JWT_SECRET: ${{ secrets.AMO_JWT_SECRET }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - name: Sign Firefox add-on with Mozilla (unlisted)
+        if: env.AMO_JWT_ISSUER != ''
+        run: |
+          npx --yes web-ext@8 sign --source-dir dist/extension-firefox --channel unlisted \
+            --api-key "$AMO_JWT_ISSUER" --api-secret "$AMO_JWT_SECRET" --artifacts-dir signed
+          cp signed/*.xpi dist/ui-designer-firefox.xpi
+      - name: Create GitHub release
+        run: |
+          VERSION=$(node -p "require('./package.json').version")
+          FILES="dist/ui-designer-chrome.zip dist/ui-designer-firefox.zip"
+          [ -f dist/ui-designer-firefox.xpi ] && FILES="$FILES dist/ui-designer-firefox.xpi"
+          gh release create "extension-v$VERSION" $FILES --title "Browser extension v$VERSION" \
+            --notes "Chrome/Edge/Brave/Arc: ui-designer-chrome.zip (load unpacked) · Firefox: ui-designer-firefox.xpi (signed, one click) or the zip (temporary add-on)."
+      - name: Redeploy the site so it links the new build
+        run: gh workflow run deploy.yml --ref main

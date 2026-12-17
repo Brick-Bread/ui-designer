@@ -86,6 +86,7 @@ export const NodeView = memo(function NodeView({ node, isRoot, parentDir }: Prop
   if (node.hidden) return null;
 
   const style = toReact(cssMap(node, { isRoot, parentDir }));
+  if (node.reference) style.pointerEvents = 'none';
   const setRef = (el: HTMLElement | null) => { ref.current = el; };
   const common = { 'data-node': node.id, style } as const;
 

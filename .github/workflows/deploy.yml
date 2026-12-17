@@ -24,7 +24,19 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      # If a signed Firefox build has been released, host it on Pages so "Add to Firefox" is one click.
+      - name: Fetch signed Firefox add-on (if released)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG=$(gh release list --repo "$GITHUB_REPOSITORY" --limit 30 --json tagName -q '.[].tagName' | grep '^extension-v' | head -1 || true)
+          if [ -n "$TAG" ] && gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern 'ui-designer-firefox.xpi' --dir public 2>/dev/null; then
+            echo "VITE_FIREFOX_XPI=./ui-designer-firefox.xpi" >> "$GITHUB_ENV"
+            echo "Using signed Firefox add-on from $TAG"
+          fi
       - run: npm run build
+        env:
+          VITE_CHROME_STORE: ${{ vars.CHROME_STORE_URL }}
       - uses: actions/upload-pages-artifact@v4
         with:
           path: dist

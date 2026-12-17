@@ -46,6 +46,13 @@ Choose the target stack (React + Tailwind, Next.js, React + CSS Modules, plain H
 
 Copy it or download it as `.md`. The CSS and JSON tabs can be downloaded on their own.
 
+**Import real websites.** Click **Import site** to turn any page into an editable design. Every element becomes a real layer with its measured layout (flex, grid, block flow), text, images, SVG icons, colours, borders, radii and shadows. The site's palette, fonts, radii and shadows become your design tokens, so restyling is instant. A full-page **reference screenshot** comes along as a hidden, locked layer: show it at 50% to compare. There are two ways to import:
+
+- **The browser extension** (recommended). Click its toolbar button on any open page, right-click → *Send page to ui designer*, or press `Alt+Shift+U`. It captures the page exactly as rendered (including JavaScript-built and logged-in pages), takes a pixel-accurate stitched screenshot, and opens the editor with the import. It also makes link imports reliable.
+- **Paste a link.** Without the extension, pages are fetched through a public CORS proxy (or your own), rendered with scripts stripped, and measured at the width you pick.
+
+![Imported site](docs/import.png)
+
 **Your work is safe.** The design autosaves to your browser, undo/redo keeps 100 steps, and you can export and import designs as `.uidesign.json` files.
 
 ## Keyboard shortcuts
@@ -61,6 +68,20 @@ Copy it or download it as `.md`. The CSS and JSON tabs can be downloaded on thei
 | `P` | Toggle preview |
 | `Esc` | Deselect / leave preview |
 | Hold `Alt` while dragging | Skip grid snapping |
+
+## Browser extension
+
+The extension lives in `extension/` and shares its page reader (`src/importer/grab.js`) with the editor. `npm run build` also produces `dist/ui-designer-chrome.zip` (Chrome, Edge, Brave, Arc) and `dist/ui-designer-firefox.zip`. Both are linked from the editor's **Import site** dialog.
+
+**Install it yourself (works today)**
+- *Chrome / Edge / Brave / Arc:* download the zip, unzip it, open `chrome://extensions`, turn on **Developer mode**, click **Load unpacked** and pick the folder.
+- *Firefox:* `about:debugging#/runtime/this-firefox` → **Load Temporary Add-on…** → pick `manifest.json` (it's removed on restart).
+
+**Make it a one-click install**
+- *Firefox (free):* create API keys at <https://addons.mozilla.org/developers/addon/api/key/> and add them as repository secrets `AMO_JWT_ISSUER` and `AMO_JWT_SECRET`. Then run the **Release extension** workflow. Mozilla signs the add-on (unlisted, no public listing), the site hosts the `.xpi`, and the editor's button becomes **Add to Firefox**: one click plus Firefox's confirmation.
+- *Chrome:* Chrome only allows one-click installs from the Chrome Web Store. Register as a developer ($5 one-time), upload `ui-designer-chrome.zip` and link [PRIVACY.md](PRIVACY.md) as the privacy policy. After review, set the repository variable `CHROME_STORE_URL` to the listing URL, and the editor's button becomes **Add to Chrome**.
+
+Bump `version` in `package.json` before each release.
 
 ## Run it
 
@@ -83,6 +104,8 @@ src/
   render.ts       node → CSS (single source for canvas + export)
   animation.ts    keyframes, easing presets, spring → linear()
   humanity.ts     the anti-AI-look checker
+  importer/       page reader (grab.js), payload → design, link import
+extension/        browser extension (Chrome + Firefox, Manifest V3)
   prompt.ts       Claude prompt + CSS export
   components/     Canvas, panels, timeline, prompt modal
 ```

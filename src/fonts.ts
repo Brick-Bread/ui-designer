@@ -38,9 +38,17 @@ export const FONTS: FontDef[] = [
   { name: 'Geist Mono', spec: 'wght@400;500;600', cat: 'mono' },
 ];
 
-export const fontDef = (name: string) => FONTS.find((f) => f.name.toLowerCase() === name.toLowerCase());
+/** "Georgia, serif" → "Georgia" */
+export const primaryFont = (name: string) => name.split(',')[0].trim().replace(/^["']|["']$/g, '');
+export const fontDef = (name: string) => FONTS.find((f) => f.name.toLowerCase() === primaryFont(name).toLowerCase());
+const GENERIC_FAMILY = /^(serif|sans-serif|monospace|cursive|fantasy|system-ui|ui-serif|ui-sans-serif|ui-monospace)$/i;
 
 export function fontStack(name: string) {
+  if (name.includes(',')) {
+    // Already a stack (imported sites): quote named families, keep generics bare
+    return name.split(',').map((f) => f.trim().replace(/^["']|["']$/g, '')).filter(Boolean)
+      .map((f) => (GENERIC_FAMILY.test(f) ? f : `"${f}"`)).join(', ');
+  }
   const d = fontDef(name);
   const fallback = d?.cat === 'serif' ? 'Georgia, serif' : d?.cat === 'mono' ? 'ui-monospace, monospace' : 'system-ui, sans-serif';
   return `"${name}", ${fallback}`;
@@ -48,7 +56,7 @@ export function fontStack(name: string) {
 
 export function googleFontUrl(name: string) {
   const d = fontDef(name);
-  const fam = encodeURIComponent(name).replace(/%20/g, '+');
+  const fam = encodeURIComponent(primaryFont(name)).replace(/%20/g, '+');
   const spec = d ? d.spec : '';
   return `https://fonts.googleapis.com/css2?family=${fam}${spec ? ':' + spec : ''}&display=swap`;
 }

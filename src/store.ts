@@ -39,6 +39,10 @@ interface State {
   timelineOpen: boolean;
   fitRequest: number;
   playToken: number;
+  importOpen: boolean;
+  extension: string | null;
+  toast: string | null;
+  saveError: boolean;
   set: (p: Partial<State>) => void;
   /** record: true = always push history, false = never, 'coalesce' (default) = group rapid edits */
   update: (recipe: (d: Draft<Design>) => void, opts?: { record?: boolean | 'coalesce' }) => void;
@@ -68,6 +72,10 @@ export const useStore = create<State>((set, get) => ({
   timelineOpen: true,
   fitRequest: 1,
   playToken: 0,
+  importOpen: false,
+  extension: null,
+  toast: null,
+  saveError: false,
   set: (p) => set(p),
   update: (recipe, opts = {}) => {
     const { design, past, lastRecord } = get();
@@ -109,6 +117,8 @@ useStore.subscribe((s, prev) => {
   if (s.design === prev.design) return;
   clearTimeout(t);
   t = setTimeout(() => {
-    try { localStorage.setItem(KEY, JSON.stringify(s.design)); } catch { /* quota */ }
+    let ok = true;
+    try { localStorage.setItem(KEY, JSON.stringify(s.design)); } catch { ok = false; /* quota exceeded */ }
+    if (useStore.getState().saveError === ok) useStore.setState({ saveError: !ok });
   }, 400);
 });

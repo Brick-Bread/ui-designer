@@ -85,6 +85,7 @@ export function PromptModal() {
               <button className="btn sm" onClick={() => download(`${slug(design.name)}${tab === 'prompt' ? '-claude-prompt' : ''}.${ext}`, out)}>Download .{ext}</button>
               <button className="btn sm primary" onClick={copy}>{copied ? 'Copied ✓' : 'Copy'}</button>
             </div>
+            {out.length > 200000 && <div className="out-warn">This is very large (~{Math.round(out.length / 4000)}k tokens). For imported pages, turn off the JSON and CSS, or delete the sections you don't need, before sending it to Claude.</div>}
             <pre className="out">{out}</pre>
           </div>
         </div>

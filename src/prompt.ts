@@ -71,7 +71,7 @@ const dimText = (v: string | undefined) =>
   !v || v === 'auto' ? 'hug content' : v === 'fill' ? 'fill available space' : /^\d+(\.\d+)?$/.test(v) ? v + 'px' : v;
 
 function describe(n: UINode, d: Design, depth: number, rects: Rects, isRoot: boolean): string[] {
-  if (n.hidden) return [];
+  if (n.hidden || n.reference) return [];
   const s = n.style;
   const pad = '  '.repeat(depth);
   const out: string[] = [];
@@ -134,6 +134,7 @@ export function buildCss(d: Design): string {
   const kf: string[] = [];
   const motion: string[] = [];
   const rec = (n: UINode, isRoot: boolean, parentDir?: 'row' | 'column') => {
+    if (n.hidden || n.reference) return;
     const cls = className(n);
     const m = cssMap(n, { isRoot, parentDir });
     const h = hoverDecls(n);
@@ -204,7 +205,7 @@ export function buildPrompt(d: Design, findings: Finding[], rects: Rects = {}): 
   roots.forEach((r) => L.push(...describe(r, d, 0, rects, true)));
   L.push('');
   const anims: string[] = [];
-  walk(d.nodes, (n) => n.animations.forEach((a) => anims.push(`- **${n.name}** → "${a.name}" (${a.trigger}) ${a.delay}ms + ${a.duration}ms`)));
+  walk(d.nodes, (n) => !n.hidden && n.animations.forEach((a) => anims.push(`- **${n.name}** → "${a.name}" (${a.trigger}) ${a.delay}ms + ${a.duration}ms`)));
   if (anims.length) {
     L.push('## Motion timeline');
     L.push('Entrance order and timing, all relative to page load (scroll ones relative to entering the viewport):');

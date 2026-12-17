@@ -26,7 +26,8 @@ export function Canvas() {
   useLayoutEffect(() => {
     const el = scrollRef.current;
     if (!el) return;
-    const z = Math.min(1, (el.clientWidth - 96) / W, (el.clientHeight - 96) / H);
+    const byW = (el.clientWidth - 96) / W;
+    const z = Math.min(1, H / W > 2 ? byW : Math.min(byW, (el.clientHeight - 96) / H));
     set({ zoom: Math.max(0.1, Math.round(z * 100) / 100) });
   }, [fitRequest, W, H, set]);
 

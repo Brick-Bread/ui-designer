@@ -103,6 +103,8 @@ export interface UINode {
   children: UINode[];
   hidden?: boolean;
   locked?: boolean;
+  /** Imported reference screenshot: never exported to the prompt/CSS. */
+  reference?: boolean;
 }
 
 export interface ColorToken { name: string; value: string }

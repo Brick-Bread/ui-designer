@@ -9,6 +9,7 @@ import { TokensPanel } from './components/TokensPanel';
 import { CheckPanel } from './components/CheckPanel';
 import { Timeline } from './components/Timeline';
 import { PromptModal } from './components/PromptModal';
+import { ImportModal } from './components/ImportModal';
 import { copySelected, deleteSelected, duplicateSelected, ensureFont, paste } from './actions';
 import { findNode, isRootId, walk } from './tree';
 import { runCheck } from './humanity';
@@ -28,7 +29,7 @@ function useShortcuts() {
       const el = e.target as HTMLElement;
       if (el.closest('input, textarea, select, [contenteditable="true"]')) return;
       const st = useStore.getState();
-      if (st.promptOpen) return;
+      if (st.promptOpen || st.importOpen) return;
       const mod = e.metaKey || e.ctrlKey;
       const k = e.key.toLowerCase();
       if (mod && k === 'z') { e.preventDefault(); e.shiftKey ? st.redo() : st.undo(); return; }
@@ -93,6 +94,8 @@ export default function App() {
   useFonts();
   useShortcuts();
   const promptOpen = useStore((s) => s.promptOpen);
+  const importOpen = useStore((s) => s.importOpen);
+  const toastMsg = useStore((s) => s.toast);
   const mode = useStore((s) => s.mode);
   return (
     <div className={'app mode-' + mode}>
@@ -106,6 +109,8 @@ export default function App() {
         <RightPanel />
       </div>
       {promptOpen && <PromptModal />}
+      {importOpen && <ImportModal />}
+      {toastMsg && <div className="toast" role="status">{toastMsg}</div>}
     </div>
   );
 }
