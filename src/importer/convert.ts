@@ -1,4 +1,5 @@
-import type { Design, NodeStyle, NodeType, Tokens, UINode } from '../types';
+import type { Design, FontFace, NodeStyle, NodeType, Tokens, UINode } from '../types';
+import { sanitizeHtml } from '../render';
 import { uid } from '../tree';
 import { THEMES, cloneTokens, defaultMeta } from '../defaults';
 import { hsl, parseColor, type RGBA } from '../color';
@@ -9,9 +10,12 @@ export interface RawNode {
   name: string;
   x: number; y: number; w: number; h: number;
   text?: string;
+  html?: string;
   src?: string;
   placeholder?: string;
   abs?: boolean;
+  /** doc-space rect to cut out of the screenshot (video, canvas, iframe…) */
+  crop?: [number, number, number, number, number?];
   style: NodeStyle;
   children: RawNode[];
 }
@@ -27,6 +31,16 @@ export interface Payload {
   count: number;
   truncated: boolean;
   screenshot?: string | null;
+  mode?: 'exact' | 'flow';
+  vw?: number;
+  fontFaces?: { family: string; src: string; weight: string; style: string; unicodeRange: string }[];
+  sheets?: string[];
+  usedFamilies?: string[];
+  usedFaces?: Record<string, string[]>;
+  /** fonts already embedded by the extension (fetched from inside the page) */
+  fonts?: FontFace[];
+  cropCount?: number;
+  crops?: Record<string, string>;
 }
 
 export function isPayload(p: unknown): p is Payload {
@@ -60,7 +74,7 @@ const lum = (c: string) => { const p = parseColor(c) as RGBA; return (0.2126 * p
 const sat = (c: string) => hsl(parseColor(c) as RGBA)[1];
 const dist = (a: string, b: string) => { const x = parseColor(a)!, y = parseColor(b)!; return Math.abs(x[0] - y[0]) + Math.abs(x[1] - y[1]) + Math.abs(x[2] - y[2]); };
 
-export function payloadToDesign(p: Payload, screenshot: { src: string; height: number } | null): Design {
+export function payloadToDesign(p: Payload, screenshot: { src: string; height: number } | null, fonts: FontFace[] = []): Design {
   const all = [p.page, ...p.floating];
 
   // 1. Normalise colours to hex
@@ -165,9 +179,10 @@ export function payloadToDesign(p: Payload, screenshot: { src: string; height: n
       id: uid(r.kind),
       type: r.kind,
       name: r.name || r.kind,
-      x: root ? Math.round(r.x) : 0,
-      y: root ? Math.round(r.y) : 0,
+      x: root ? Math.round(r.x) : Math.round((r.x ?? 0) * 10) / 10,
+      y: root ? Math.round(r.y) : Math.round((r.y ?? 0) * 10) / 10,
       text: r.text,
+      html: r.html ? sanitizeHtml(r.html) : undefined,
       src: r.src,
       placeholder: r.placeholder,
       style: s,
@@ -191,6 +206,7 @@ export function payloadToDesign(p: Payload, screenshot: { src: string; height: n
   try { host = new URL(p.url).hostname.replace(/^www\./, ''); } catch { /* keep raw */ }
   return {
     version: 1,
+    fonts: fonts.length ? fonts : undefined,
     name: (p.title || host).slice(0, 60),
     tokens,
     artboard: { width: Math.round(p.width), height: Math.round(Math.max(p.height, 400)), background: '$bg' },

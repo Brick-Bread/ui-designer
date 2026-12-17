@@ -17,14 +17,24 @@ import { closeTab, cycleTab } from './projects';
 import { copySelected, deleteSelected, duplicateSelected, ensureFont, paste } from './actions';
 import { findNode, isRootId, walk } from './tree';
 import { runCheck } from './humanity';
+import { fontFaceCss } from './render';
 
 function useFonts() {
   const design = useStore((s) => s.design);
   useEffect(() => {
+    // Embedded (imported) families aren't on Google Fonts; don't ask for them
+    const own = new Set((design.fonts ?? []).map((f) => f.family.toLowerCase()));
+    const load = (name: string) => { if (!own.has(name.split(',')[0].trim().replace(/^["']|["']$/g, '').toLowerCase())) ensureFont(name); };
     const f = design.tokens.fonts;
-    [f.heading, f.body, f.mono].forEach(ensureFont);
-    walk(design.nodes, (n) => n.style.fontFamily && ensureFont(n.style.fontFamily));
+    [f.heading, f.body, f.mono].forEach(load);
+    walk(design.nodes, (n) => n.style.fontFamily && load(n.style.fontFamily));
   }, [design]);
+}
+
+function DesignFonts() {
+  const fonts = useStore((s) => s.design.fonts);
+  const css = useMemo(() => fontFaceCss(fonts), [fonts]);
+  return css ? <style>{css}</style> : null;
 }
 
 function useShortcuts() {
@@ -110,6 +120,7 @@ export default function App() {
   const mode = useStore((s) => s.mode);
   return (
     <div className={'app mode-' + mode}>
+      <DesignFonts />
       <TopBar />
       <TabBar />
       <div className="main">

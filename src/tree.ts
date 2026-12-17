@@ -68,3 +68,21 @@ export function slug(s: string) {
   return s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'el';
 }
 export const className = (n: UINode) => slug(n.name) + '-' + n.id.slice(-4);
+
+/** A node is "free" (positioned by x/y) if it is top-level or sits in a free-layout (absolute) container. */
+export function isFree(nodes: UINode[], id: string): boolean {
+  const path = pathTo(nodes, id);
+  if (!path) return false;
+  return path.length === 1 || path[path.length - 2].style.layout === 'absolute';
+}
+/** Deepest unlocked free node on the path to id: the thing a canvas drag should move. */
+export function movableFor(nodes: UINode[], id: string): UINode | null {
+  const path = pathTo(nodes, id);
+  if (!path) return null;
+  for (let i = path.length - 1; i >= 0; i--) {
+    const free = i === 0 || path[i - 1].style.layout === 'absolute';
+    if (free && !path[i].locked) return path[i];
+    if (path[i].locked) return null;
+  }
+  return null;
+}

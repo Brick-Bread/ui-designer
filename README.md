@@ -46,12 +46,24 @@ Choose the target stack (React + Tailwind, Next.js, React + CSS Modules, plain H
 
 Copy it or download it as `.md`. The CSS and JSON tabs can be downloaded on their own.
 
-**Import real websites.** Click **Import site** to turn any page into an editable design. Every element becomes a real layer with its measured layout (flex, grid, block flow), text, images, SVG icons, colours, borders, radii and shadows. The site's palette, fonts, radii and shadows become your design tokens, so restyling is instant. A full-page **reference screenshot** comes along as a hidden, locked layer: show it at 50% to compare. There are two ways to import:
+**Import real websites.** Click **Import site** to turn any page into a design. The default **Exact copy** mode is pixel-faithful:
+- Every element keeps its exact measured position and size inside its section, and stays draggable and resizable (containers use a "Free" layout mode, like Figma).
+- The site's real web fonts are embedded from its `@font-face` rules, so text wraps identically.
+- Inline formatting (bold, links, colours, inline badges and icons) is kept as rich text, and text wraps around floated images like the original.
+- Transforms, z-order, blend modes, masks, filters, `::before`/`::after` decorations, list bullets and CSS-styled SVG icons all come across.
+- With the extension, canvases, videos and iframes are captured in isolation with real transparency.
+- Lazy-loaded and scroll-revealed content is triggered before capture.
+
+**Editable layout** mode converts the page into reflowing flex/grid instead (less exact).
+
+Measured against the live pages at 1440px (pixel diff of the first 3000px): apple.com 0.3%, github.com 0.7%, bbc.com/news 2.0%, linear.app 2.3%, stripe.com 2.4% (animated WebGL hero), en.wikipedia.org 3.3%. The site's palette, fonts, radii and shadows become your design tokens, so restyling is instant. A full-page **reference screenshot** comes along as a hidden, locked layer: show it at 50% to compare. There are two ways to import:
 
 - **The browser extension** (recommended). Click its toolbar button on any open page, right-click → *Send page to ui designer*, or press `Alt+Shift+U`. It captures the page exactly as rendered (including JavaScript-built and logged-in pages), takes a pixel-accurate stitched screenshot, and opens the editor with the import. It also makes link imports reliable.
-- **Paste a link.** Without the extension, pages are fetched through a public CORS proxy (or your own), rendered with scripts stripped, and measured at the width you pick.
+- **Paste a link.** Without the extension, the page is fetched directly when the site allows it, otherwise through a public service (api.allorigins.win, or r.jina.ai, which returns the rendered page) or your own proxy. It's then rendered with scripts stripped and measured at the width you pick.
 
 ![Imported site](docs/import.png)
+
+**Full-size preview.** **Full-size preview ↗** in the tab bar opens the current project at 100% in its own tab, with hover states and animations working.
 
 **Multiple projects.** Open projects sit in tabs above the canvas, each with its own undo history. **All projects** shows every saved project with live thumbnails, plus search, rename, duplicate and delete. **New** (or `Alt+N`) opens a picker: a blank project (choose a device and style preset), a template, a website import, or a `.uidesign.json` file. Imports and opened files always become new projects, so nothing gets overwritten.
 

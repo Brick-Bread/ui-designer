@@ -36,6 +36,7 @@ async function run<T>(store: 'projects' | 'meta', mode: IDBTransactionMode, fn: 
 const getProject = (id: string) => run<ProjectRecord | undefined>('projects', 'readonly', (s) => s.get(id));
 const putProject = (p: ProjectRecord) => run('projects', 'readwrite', (s) => s.put(p));
 const delProject = (id: string) => run('projects', 'readwrite', (s) => s.delete(id));
+export const loadDesign = async (id: string) => { const p = await getProject(id); return p ? normalize(p.design) : null; };
 export const listProjects = async () =>
   (await run<ProjectRecord[]>('projects', 'readonly', (s) => s.getAll())).sort((a, b) => b.updatedAt - a.updatedAt);
 
@@ -207,6 +208,7 @@ async function write(id: string, design: Design) {
     useStore.setState({ saveError: true });
   }
 }
+export const flushActive = async () => { const id = useStore.getState().projectId; if (id) await flush(id); };
 async function flush(id: string) {
   const t = timers.get(id);
   if (t) clearTimeout(t);

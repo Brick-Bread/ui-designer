@@ -1,7 +1,8 @@
 import { useStore } from '../store';
 import type { HoverStyle, NodeStyle, UINode } from '../types';
 import { CONTAINER_TYPES, TEXT_TYPES, TYPO_TYPES } from '../types';
-import { findNode, isRootId } from '../tree';
+import { findNode, isFree } from '../tree';
+import { measure } from '../actions';
 import { deleteSelected, duplicateSelected, reorder, setNode, setStyle, wrapSelected } from '../actions';
 import { Area, Check, ColorInput, Icon, Num, Row, Section, Sel, Seg, Txt } from './controls';
 import { FONTS } from '../fonts';
@@ -24,7 +25,7 @@ export const DEVICES = [
 export function Inspector() {
   const selectedId = useStore((s) => s.selectedId);
   const node = useStore((s) => (s.selectedId ? findNode(s.design.nodes, s.selectedId) : null));
-  const isRoot = useStore((s) => (s.selectedId ? isRootId(s.design.nodes, s.selectedId) : false));
+  const isRoot = useStore((s) => (s.selectedId ? isFree(s.design.nodes, s.selectedId) : false));
   if (!selectedId || !node) return <ArtboardSettings />;
   return <NodeInspector key={node.id} node={node} isRoot={isRoot} />;
 }
@@ -133,6 +134,34 @@ function NodeInspector({ node, isRoot }: { node: UINode; isRoot: boolean }) {
 
       {cont && (
         <Section title="Layout">
+          <Row label="Mode" hint="Free: children keep exact x/y positions and can be dragged anywhere (imported sites use this).">
+            <Seg value={s.layout === 'absolute' ? 'absolute' : 'flex'} onChange={(v) => {
+              if (v === 'absolute') {
+                // Freeze the current flex arrangement into exact positions
+                const pr = measure(node.id);
+                const el = document.querySelector(`.artboard [data-node="${node.id}"]`);
+                const cs = el ? getComputedStyle(el) : null;
+                const bl = cs ? parseFloat(cs.borderLeftWidth) || 0 : 0, bt = cs ? parseFloat(cs.borderTopWidth) || 0 : 0;
+                const rects = node.children.map((c) => measure(c.id));
+                update((d) => {
+                  const n = findNode(d.nodes, node.id);
+                  if (!n || !pr) return;
+                  n.style.layout = 'absolute';
+                  n.style.width = String(Math.round(pr.w));
+                  n.style.height = String(Math.round(pr.h));
+                  n.children.forEach((c, i) => {
+                    const r = rects[i];
+                    if (!r) return;
+                    c.x = Math.round(r.x - pr.x - bl); c.y = Math.round(r.y - pr.y - bt);
+                    c.style.width = String(Math.round(r.w));
+                    if (c.type !== 'text' && c.type !== 'heading') c.style.height = String(Math.round(r.h));
+                    delete c.style.alignSelf;
+                  });
+                }, { record: true });
+              } else update((d) => { const n = findNode(d.nodes, node.id); if (n) delete n.style.layout; }, { record: true });
+            }} options={[{ value: 'flex', label: 'Flex' }, { value: 'absolute', label: 'Free' }]} />
+          </Row>
+          {s.layout !== 'absolute' && <>
           <Row label="Direction">
             <Seg value={s.direction ?? 'column'} onChange={(v) => st({ direction: v })} options={[{ value: 'row', label: '→ Row' }, { value: 'column', label: '↓ Column' }]} />
           </Row>
@@ -143,6 +172,7 @@ function NodeInspector({ node, isRoot }: { node: UINode; isRoot: boolean }) {
             <Sel value={s.justify ?? 'flex-start'} onChange={(v) => st({ justify: v })} options={['flex-start', 'center', 'flex-end', 'space-between', 'space-around', 'space-evenly']} />
           </Row>
           <Row label="Gap"><Num value={s.gap} min={0} suffix="px" onChange={(v) => st({ gap: v })} /><Check checked={!!s.wrap} onChange={(v) => st({ wrap: v || undefined })} label="Wrap" /></Row>
+          </>}
           <Row label="Clip"><Check checked={s.overflow === 'hidden'} onChange={(v) => st({ overflow: v ? 'hidden' : undefined })} label="Clip content" /></Row>
         </Section>
       )}

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useStore } from '../store';
-import { closeTab, renameProject, switchTab } from '../projects';
+import { closeTab, flushActive, renameProject, switchTab } from '../projects';
 
 export function TabBar() {
   const tabs = useStore((s) => s.tabs);
@@ -38,6 +38,7 @@ export function TabBar() {
       ))}
       <button className="ptab-new" title="New project (Alt+N)" onClick={() => set({ newOpen: true })}>+</button>
       <span className="grow" />
+      {active && <button className="ptab-all" title="Open this project at full size in a new tab (hover states and animations work)" onClick={async () => { await flushActive(); window.open(`${location.pathname}#view=${active}`, '_blank'); }}>Full-size preview ↗</button>}
       <button className="ptab-all" onClick={() => set({ projectsOpen: true })}>All projects</button>
     </div>
   );

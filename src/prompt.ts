@@ -1,5 +1,5 @@
 import type { AnimLib, Design, Framework, UINode } from './types';
-import { cssMap, declsToText, hoverDecls, scaleSize, tokensCss, TRANSITION } from './render';
+import { cssMap, declsToText, fontFaceCss, hoverDecls, scaleSize, tokensCss, TRANSITION } from './render';
 import { cssKeyframes, describeKeyframes, TRIGGER_LABEL } from './animation';
 import { className, slug, walk } from './tree';
 import { googleFontUrl } from './fonts';
@@ -70,7 +70,7 @@ function tok(v: string | undefined, d: Design): string {
 const dimText = (v: string | undefined) =>
   !v || v === 'auto' ? 'hug content' : v === 'fill' ? 'fill available space' : /^\d+(\.\d+)?$/.test(v) ? v + 'px' : v;
 
-function describe(n: UINode, d: Design, depth: number, rects: Rects, isRoot: boolean): string[] {
+function describe(n: UINode, d: Design, depth: number, rects: Rects, isRoot: boolean, parentAbsolute = false): string[] {
   if (n.hidden || n.reference) return [];
   const s = n.style;
   const pad = '  '.repeat(depth);
@@ -78,6 +78,7 @@ function describe(n: UINode, d: Design, depth: number, rects: Rects, isRoot: boo
   let head = `${pad}- **${n.name}** — ${TYPE_LABEL[n.type]}`;
   if (n.type === 'icon') head += ` (\`${n.icon}\`)`;
   if (n.text && n.type !== 'icon') head += `: "${n.text}"`;
+  if (n.html && /<span|<b|<strong|<em|<i|<code/.test(n.html)) head += ` (rich text: \`${n.html.length > 400 ? n.html.slice(0, 400) + '…' : n.html}\`)`;
   if (n.type === 'input' && n.placeholder) head += ` (placeholder "${n.placeholder}")`;
   if (n.type === 'toggle') head += n.checked ? ' (on)' : ' (off)';
   if (n.type === 'image') head += n.src ? ` (src: ${n.src})` : ' (placeholder image — use a real, relevant photo or illustration)';
@@ -87,7 +88,10 @@ function describe(n: UINode, d: Design, depth: number, rects: Rects, isRoot: boo
     const r = rects[n.id];
     p.push(`placed at x ${n.x}, y ${n.y}${r ? `, ~${Math.round(r.w)}×${Math.round(r.h)}px` : ''} on the artboard`);
   }
-  if (n.type === 'frame' || n.type === 'stack') {
+  if (!isRoot && parentAbsolute) p.push(`placed at x ${n.x}, y ${n.y} inside its parent`);
+  if ((n.type === 'frame' || n.type === 'stack') && s.layout === 'absolute') {
+    p.push('free layout: children are absolutely positioned at the given x/y (reproduce the composition with proper layout where possible)');
+  } else if (n.type === 'frame' || n.type === 'stack') {
     p.push(`flex ${s.direction ?? 'column'}${s.wrap ? ' wrap' : ''}, gap ${s.gap ?? 0}px, align-items ${s.align ?? 'stretch'}, justify ${s.justify ?? 'flex-start'}`);
   }
   if ((s.width && s.width !== 'auto') || (s.height && s.height !== 'auto')) p.push(`width: ${dimText(s.width)}, height: ${dimText(s.height)}`);
@@ -122,21 +126,22 @@ function describe(n: UINode, d: Design, depth: number, rects: Rects, isRoot: boo
     p.push(`animation "${a.name}" — ${TRIGGER_LABEL[a.trigger].toLowerCase()}, ${a.duration}ms, delay ${a.delay}ms, ${it}${a.direction !== 'normal' ? ', ' + a.direction : ''}, easing \`${a.easing}\`; keyframes ${describeKeyframes(a.keyframes)}`);
   }
   p.forEach((x) => out.push(`${pad}  - ${x}`));
-  n.children.forEach((c) => out.push(...describe(c, d, depth + 1, rects, false)));
+  n.children.forEach((c) => out.push(...describe(c, d, depth + 1, rects, false, n.style.layout === 'absolute')));
   return out;
 }
 
 export function buildCss(d: Design): string {
   const parts: string[] = [];
   parts.push(`/* Fonts */\n${[...new Set([d.tokens.fonts.heading, d.tokens.fonts.body, d.tokens.fonts.mono])].map((f) => `@import url('${googleFontUrl(f)}');`).join('\n')}`);
+  if (d.fonts?.length) parts.push('/* Web fonts captured from the original site (check licensing before shipping) */\n' + fontFaceCss(d.fonts, true));
   parts.push('/* Design tokens */\n' + tokensCss(d.tokens));
   parts.push(`/* Artboard ${d.artboard.width}×${d.artboard.height}. Top-level blocks use absolute artboard coordinates — convert to flow/grid layout in production. */\n.artboard {\n  position: relative;\n  width: ${d.artboard.width}px;\n  min-height: ${d.artboard.height}px;\n  background: ${d.artboard.background.replace(/\$([a-zA-Z0-9-]+)/g, 'var(--color-$1)')};\n  color: var(--color-ink);\n  font-family: var(--font-body);\n}`);
   const kf: string[] = [];
   const motion: string[] = [];
-  const rec = (n: UINode, isRoot: boolean, parentDir?: 'row' | 'column') => {
+  const rec = (n: UINode, isRoot: boolean, parentDir?: 'row' | 'column', parentAbsolute?: boolean) => {
     if (n.hidden || n.reference) return;
     const cls = className(n);
-    const m = cssMap(n, { isRoot, parentDir });
+    const m = cssMap(n, { isRoot, parentDir, parentAbsolute });
     const h = hoverDecls(n);
     if (h) m['transition'] = TRANSITION;
     parts.push(`.${cls} {\n${declsToText(m)}\n}`);
@@ -152,7 +157,7 @@ export function buildCss(d: Design): string {
       else if (a.trigger === 'press') motion.push(`  .${cls}:active { animation: ${decl.replace(/ both$/, ' forwards')}; }`);
     });
     if (base.length) motion.push(`  .${cls} { animation: ${base.join(',\n    ')}; }`);
-    n.children.forEach((c) => rec(c, false, n.style.direction ?? 'column'));
+    n.children.forEach((c) => rec(c, false, n.style.direction ?? 'column', n.style.layout === 'absolute'));
   };
   d.nodes.forEach((n) => rec(n, true));
   if (kf.length) parts.push('/* Keyframes */\n' + kf.join('\n\n'));
@@ -189,7 +194,10 @@ export function buildPrompt(d: Design, findings: Finding[], rects: Rects = {}): 
   t.colors.forEach((c) => L.push(`- \`${c.name}\`: ${c.value}`));
   L.push('');
   L.push(`**Fonts** (Google Fonts): heading **${t.fonts.heading}**, body **${t.fonts.body}**, mono **${t.fonts.mono}**.`);
-  [...new Set([t.fonts.heading, t.fonts.body, t.fonts.mono])].forEach((f) => L.push(`- ${googleFontUrl(f)}`));
+  if (d.fonts?.length) {
+    L.push('These are the site\'s own web fonts (not Google Fonts). Load them with @font-face from these URLs, or self-host them if licensed:');
+    [...new Map(d.fonts.map((f) => [f.url, f])).values()].slice(0, 20).forEach((f) => L.push(`- ${f.family} ${f.weight ?? ''} ${f.style ?? ''}: ${f.url}`));
+  } else [...new Set([t.fonts.heading, t.fonts.body, t.fonts.mono])].forEach((f) => L.push(`- ${googleFontUrl(f)}`));
   L.push('');
   L.push(`**Type scale:** base ${t.typeBase}px, ratio ${t.typeRatio} → ${['xs', 'sm', 'base', 'lg', 'xl', '2xl', '3xl', '4xl', '5xl', '6xl'].map((s) => `${s} ${scaleSize(t, s)}px`).join(', ')}.`);
   L.push(`**Spacing:** ${t.spaceUnit}px base grid. All spacing should be multiples of it.`);
@@ -243,7 +251,7 @@ export function buildPrompt(d: Design, findings: Finding[], rects: Rects = {}): 
     L.push('## Design source (JSON)');
     L.push('Machine-readable source of everything above. If the prose and the JSON disagree, the JSON wins.');
     L.push('```json');
-    L.push(JSON.stringify({ name: d.name, artboard: d.artboard, tokens: d.tokens, nodes: d.nodes }));
+    L.push(JSON.stringify({ name: d.name, artboard: d.artboard, tokens: d.tokens, fonts: d.fonts?.map((f) => ({ ...f, src: f.url })), nodes: d.nodes.filter((n) => !n.reference) }));
     L.push('```');
     L.push('');
   }

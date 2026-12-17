@@ -2,7 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState, type DragEve
 import { useStore } from '../store';
 import { NodeView } from './NodeView';
 import { hoverCss, resolveColor, toReact, tokenVars } from '../render';
-import { findNode, isContainer, isRootId, rootOf } from '../tree';
+import { findNode, isContainer, isFree, movableFor } from '../tree';
 import { TEXT_TYPES, type NodeType } from '../types';
 import { BLOCKS, makeNode } from '../defaults';
 import { insertNode } from '../actions';
@@ -42,8 +42,8 @@ export function Canvas() {
     if (st.editingTextId) (document.activeElement as HTMLElement)?.blur();
     e.preventDefault();
     set({ selectedId: id, selectedAnimId: st.selectedId === id ? st.selectedAnimId : null });
-    const root = rootOf(st.design.nodes, id);
-    if (!root || root.locked) return;
+    const root = movableFor(st.design.nodes, id);
+    if (!root) return;
     const sx = e.clientX, sy = e.clientY, ox = root.x, oy = root.y;
     let moved = false;
     const move = (ev: PointerEvent) => {
@@ -106,7 +106,15 @@ export function Canvas() {
     const node = data.kind === 'node' ? makeNode(data.type) : BLOCKS.find((b) => b.id === data.id)!.make();
     const parentId = containerAt(e.target);
     const a = artRef.current!.getBoundingClientRect();
-    insertNode(node, parentId ? { parentId } : { parentId: null, x: (e.clientX - a.left) / zoom - 20, y: (e.clientY - a.top) / zoom - 12 });
+    const parent = parentId ? findNode(useStore.getState().design.nodes, parentId) : null;
+    if (parent?.style.layout === 'absolute') {
+      const pe = artRef.current!.querySelector(`[data-node="${parentId}"]`) as HTMLElement;
+      const pr = pe.getBoundingClientRect();
+      const bl = parseFloat(getComputedStyle(pe).borderLeftWidth) || 0, bt = parseFloat(getComputedStyle(pe).borderTopWidth) || 0;
+      insertNode(node, { parentId, x: (e.clientX - pr.left) / zoom - bl - 20, y: (e.clientY - pr.top) / zoom - bt - 12 });
+    } else {
+      insertNode(node, parentId ? { parentId } : { parentId: null, x: (e.clientX - a.left) / zoom - 20, y: (e.clientY - a.top) / zoom - 12 });
+    }
   };
 
   const vars = toReact(tokenVars(design.tokens));
@@ -178,7 +186,7 @@ function Overlay({ artRef, dropTarget }: { artRef: React.RefObject<HTMLDivElemen
   }, [measure, artRef, selectedId]);
 
   const node = selectedId ? findNode(design.nodes, selectedId) : null;
-  const isRoot = !!selectedId && isRootId(design.nodes, selectedId);
+  const isRoot = !!selectedId && isFree(design.nodes, selectedId); // free nodes get all 8 handles
 
   const startResize = (e: RPE, dir: string) => {
     if (!node || !rects.sel) return;

@@ -25,7 +25,11 @@ export function insertNode(node: UINode, at?: { parentId?: string | null; x?: nu
   st.update((d) => {
     if (parentId) {
       const p = findNode(d.nodes, parentId);
-      if (p) { p.children.push(node); return; }
+      if (p) {
+        if (p.style.layout === 'absolute') { node.x = Math.round(at?.x ?? 24); node.y = Math.round(at?.y ?? 24); if (node.style.width === 'fill') node.style.width = '320'; }
+        p.children.push(node);
+        return;
+      }
     }
     pasteOffset = (pasteOffset + 24) % 240;
     node.x = Math.round(at?.x ?? d.artboard.width / 2 - 160 + pasteOffset);

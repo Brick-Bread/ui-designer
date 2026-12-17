@@ -25,7 +25,7 @@
     const d = e.data;
     if (d.type === 'uid-ping') { post({ type: 'uid-extension-ready', version: VERSION }); deliver(d.importId); }
     if (d.type === 'uid-fetch' && typeof d.id === 'string' && typeof d.url === 'string') {
-      api.runtime.sendMessage({ type: 'uid-fetch', url: d.url }, (r) => {
+      api.runtime.sendMessage({ type: 'uid-fetch', url: d.url, binary: !!d.binary }, (r) => {
         const err = api.runtime.lastError;
         post({ type: 'uid-fetch-result', id: d.id, ...(r || { ok: false, status: 0, error: err ? err.message : 'No response from the extension' }) });
       });

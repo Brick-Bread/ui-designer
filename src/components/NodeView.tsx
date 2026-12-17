@@ -1,7 +1,7 @@
 import { memo, useEffect, useRef, useState, type RefObject } from 'react';
 import type { UINode } from '../types';
 import { useStore } from '../store';
-import { cssMap, toReact } from '../render';
+import { cssMap, sanitizeHtml, toReact } from '../render';
 import { runAnim } from '../animation';
 import { ICONS } from '../icons';
 import { findNode } from '../tree';
@@ -63,9 +63,9 @@ function useAnimations(ref: RefObject<HTMLElement | null>, node: UINode) {
   }, [mode, previewKey, scrubbing, selected, key]);
 }
 
-interface Props { node: UINode; isRoot: boolean; parentDir?: 'row' | 'column' }
+interface Props { node: UINode; isRoot: boolean; parentDir?: 'row' | 'column'; parentAbsolute?: boolean }
 
-export const NodeView = memo(function NodeView({ node, isRoot, parentDir }: Props) {
+export const NodeView = memo(function NodeView({ node, isRoot, parentDir, parentAbsolute }: Props) {
   const ref = useRef<HTMLElement | null>(null);
   const mode = useStore((s) => s.mode);
   const editing = useStore((s) => s.editingTextId === node.id);
@@ -85,17 +85,20 @@ export const NodeView = memo(function NodeView({ node, isRoot, parentDir }: Prop
 
   if (node.hidden) return null;
 
-  const style = toReact(cssMap(node, { isRoot, parentDir }));
+  const style = toReact(cssMap(node, { isRoot, parentDir, parentAbsolute }));
   if (node.reference) style.pointerEvents = 'none';
   const setRef = (el: HTMLElement | null) => { ref.current = el; };
   const common = { 'data-node': node.id, style } as const;
+  // html is sanitized on import and on every edit; sanitize again defensively at render time
+  const rich = node.html != null ? { __html: sanitizeHtml(node.html) } : undefined;
 
   const commitText = () => {
     const el = ref.current;
     const st = useStore.getState();
     if (!el) return;
     const text = el.innerText.replace(/\n$/, '');
-    st.update((d) => { const n = findNode(d.nodes, node.id); if (n) n.text = text; }, { record: true });
+    const html = node.html != null ? sanitizeHtml(el.innerHTML) : undefined;
+    st.update((d) => { const n = findNode(d.nodes, node.id); if (n) { n.text = text; if (html != null) n.html = html; } }, { record: true });
     st.set({ editingTextId: null });
   };
   const editProps = editing ? {
@@ -111,17 +114,17 @@ export const NodeView = memo(function NodeView({ node, isRoot, parentDir }: Prop
     case 'stack':
       return (
         <div ref={setRef} {...common}>
-          {node.children.map((c) => <NodeView key={c.id} node={c} isRoot={false} parentDir={node.style.direction ?? 'column'} />)}
+          {node.children.map((c) => <NodeView key={c.id} node={c} isRoot={false} parentDir={node.style.direction ?? 'column'} parentAbsolute={node.style.layout === 'absolute'} />)}
         </div>
       );
     case 'heading':
-      return <h2 ref={setRef} {...common} {...editProps}>{node.text}</h2>;
+      return node.html != null ? <h2 ref={setRef} {...common} {...editProps} dangerouslySetInnerHTML={rich} /> : <h2 ref={setRef} {...common} {...editProps}>{node.text}</h2>;
     case 'text':
-      return <p ref={setRef} {...common} {...editProps}>{node.text}</p>;
+      return node.html != null ? <p ref={setRef} {...common} {...editProps} dangerouslySetInnerHTML={rich} /> : <p ref={setRef} {...common} {...editProps}>{node.text}</p>;
     case 'button':
-      return <div ref={setRef} role="button" {...common} {...editProps}>{node.text}</div>;
+      return node.html != null ? <div ref={setRef} role="button" {...common} {...editProps} dangerouslySetInnerHTML={rich} /> : <div ref={setRef} role="button" {...common} {...editProps}>{node.text}</div>;
     case 'badge':
-      return <span ref={setRef} {...common} {...editProps}>{node.text}</span>;
+      return node.html != null ? <span ref={setRef} {...common} {...editProps} dangerouslySetInnerHTML={rich} /> : <span ref={setRef} {...common} {...editProps}>{node.text}</span>;
     case 'avatar':
       return node.src
         ? <span ref={setRef} {...common}><img src={node.src} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} draggable={false} /></span>

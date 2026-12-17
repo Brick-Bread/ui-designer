@@ -54,7 +54,7 @@ export function tokensCss(t: Tokens, selector = ':root') {
   return `${selector} {\n${lines.join('\n')}\n}`;
 }
 
-export interface Ctx { isRoot: boolean; parentDir?: 'row' | 'column' }
+export interface Ctx { isRoot: boolean; parentDir?: 'row' | 'column'; parentAbsolute?: boolean }
 
 function dim(v: string | undefined, axis: 'width' | 'height', ctx: Ctx, m: Record<string, string>) {
   if (!v || v === 'auto') return;
@@ -68,9 +68,25 @@ function dim(v: string | undefined, axis: 'width' | 'height', ctx: Ctx, m: Recor
   m[axis] = px(v);
 }
 
+/** Split declarations on ';' but not inside quotes or parentheses (data: URLs contain ';'). */
+export function splitDecls(css: string): string[] {
+  const out: string[] = [];
+  let depth = 0, quote = '', cur = '';
+  for (const ch of css) {
+    if (quote) { if (ch === quote) quote = ''; cur += ch; continue; }
+    if (ch === '"' || ch === "'") { quote = ch; cur += ch; continue; }
+    if (ch === '(') depth++;
+    else if (ch === ')') depth = Math.max(0, depth - 1);
+    if (ch === ';' && depth === 0) { out.push(cur); cur = ''; continue; }
+    cur += ch;
+  }
+  if (cur.trim()) out.push(cur);
+  return out;
+}
+
 export function parseCustomCss(css: string): Record<string, string> {
   const m: Record<string, string> = {};
-  for (const decl of css.split(';')) {
+  for (const decl of splitDecls(css)) {
     const i = decl.indexOf(':');
     if (i < 0) continue;
     const k = decl.slice(0, i).trim();
@@ -84,12 +100,13 @@ export function parseCustomCss(css: string): Record<string, string> {
 export function cssMap(node: UINode, ctx: Ctx): Record<string, string> {
   const s: NodeStyle = node.style;
   const m: Record<string, string> = {};
-  if (ctx.isRoot) { m['position'] = 'absolute'; m['left'] = node.x + 'px'; m['top'] = node.y + 'px'; }
+  if (ctx.isRoot || ctx.parentAbsolute) { m['position'] = 'absolute'; m['left'] = node.x + 'px'; m['top'] = node.y + 'px'; }
   else m['position'] = 'relative';
   m['box-sizing'] = 'border-box';
 
   switch (node.type) {
     case 'frame': case 'stack':
+      if (s.layout === 'absolute') { m['display'] = 'block'; break; }
       m['display'] = 'flex';
       m['flex-direction'] = s.direction ?? 'column';
       if (s.wrap) m['flex-wrap'] = 'wrap';
@@ -118,9 +135,11 @@ export function cssMap(node: UINode, ctx: Ctx): Record<string, string> {
       m['display'] = 'inline-flex'; m['flex-shrink'] = '0';
       break;
   }
-  if (s.gap != null) m['gap'] = s.gap + 'px';
-  if (s.align) m['align-items'] = s.align;
-  if (s.justify) m['justify-content'] = s.justify;
+  if (s.layout !== 'absolute') {
+    if (s.gap != null) m['gap'] = s.gap + 'px';
+    if (s.align) m['align-items'] = s.align;
+    if (s.justify) m['justify-content'] = s.justify;
+  }
   dim(s.width, 'width', ctx, m);
   dim(s.height, 'height', ctx, m);
   if (s.minHeight) m['min-height'] = px(s.minHeight);
@@ -191,4 +210,36 @@ export function hoverCss(design: Design, scope: string) {
 
 export function declsToText(m: Record<string, string>, indent = '  ') {
   return Object.entries(m).map(([k, v]) => `${indent}${k}: ${v};`).join('\n');
+}
+
+// ───────── Rich text ─────────
+const ALLOWED_TAGS = new Set(['SPAN', 'B', 'STRONG', 'I', 'EM', 'BR', 'CODE', 'SUB', 'SUP', 'S', 'U', 'MARK', 'SMALL', 'A', 'IMG']);
+
+/** Keep only inline formatting tags with safe inline styles. Links become spans (no navigation inside the editor). */
+export function sanitizeHtml(html: string): string {
+  if (typeof DOMParser === 'undefined') return html.replace(/<[^>]*>/g, '');
+  const doc = new DOMParser().parseFromString(`<div>${html}</div>`, 'text/html');
+  const out = (n: Node): string => {
+    if (n.nodeType === 3) return (n.textContent ?? '').replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]!);
+    if (n.nodeType !== 1) return '';
+    const el = n as Element;
+    const inner = Array.from(el.childNodes).map(out).join('');
+    if (!ALLOWED_TAGS.has(el.tagName)) return inner;
+    if (el.tagName === 'BR') return '<br>';
+    if (el.tagName === 'IMG') {
+      const src = el.getAttribute('src') ?? '';
+      if (!/^(https?:|data:image\/)/i.test(src)) return '';
+      const st = (el.getAttribute('style') ?? '').replace(/url\s*\(|expression\s*\(|javascript:|@import|behavior\s*:/gi, '').replace(/"/g, "'");
+      return `<img src="${src.replace(/"/g, '%22')}" alt=""${st ? ` style="${st}"` : ''}>`;
+    }
+    const tag = el.tagName === 'A' ? 'span' : el.tagName.toLowerCase();
+    const style = (el.getAttribute('style') ?? '').replace(/url\s*\(|expression\s*\(|javascript:|@import|behavior\s*:/gi, '').replace(/"/g, "'");
+    return `<${tag}${style ? ` style="${style}"` : ''}>${inner}</${tag}>`;
+  };
+  return Array.from(doc.body.firstChild!.childNodes).map(out).join('');
+}
+
+/** @font-face rules for a design's embedded fonts. useOriginal = reference the site URLs instead of embedded data. */
+export function fontFaceCss(fonts: { family: string; src: string; url: string; weight?: string; style?: string; unicodeRange?: string }[] | undefined, useOriginal = false) {
+  return (fonts ?? []).map((f) => `@font-face { font-family: "${f.family.replace(/"/g, '')}"; src: url("${useOriginal ? f.url : f.src}"); font-weight: ${f.weight ?? 'normal'}; font-style: ${f.style ?? 'normal'}; font-display: swap;${f.unicodeRange ? ` unicode-range: ${f.unicodeRange};` : ''} }`).join('\n');
 }

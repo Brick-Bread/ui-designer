@@ -41,9 +41,10 @@ export const FONTS: FontDef[] = [
 /** "Georgia, serif" → "Georgia" */
 export const primaryFont = (name: string) => name.split(',')[0].trim().replace(/^["']|["']$/g, '');
 export const fontDef = (name: string) => FONTS.find((f) => f.name.toLowerCase() === primaryFont(name).toLowerCase());
-const GENERIC_FAMILY = /^(serif|sans-serif|monospace|cursive|fantasy|system-ui|ui-serif|ui-sans-serif|ui-monospace)$/i;
+const GENERIC_FAMILY = /^(serif|sans-serif|monospace|cursive|fantasy|system-ui|ui-serif|ui-sans-serif|ui-monospace|-apple-system|blinkmacsystemfont|emoji|math)$/i;
 
 export function fontStack(name: string) {
+  if (GENERIC_FAMILY.test(name.trim())) return name.trim(); // "sans-serif" must stay unquoted to stay generic
   if (name.includes(',')) {
     // Already a stack (imported sites): quote named families, keep generics bare
     return name.split(',').map((f) => f.trim().replace(/^["']|["']$/g, '')).filter(Boolean)

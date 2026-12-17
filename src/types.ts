@@ -24,6 +24,8 @@ export interface NodeStyle {
   minHeight?: string;
   maxWidth?: string;
   alignSelf?: 'auto' | Align;
+  /** Container layout: flexbox (default) or free/absolute (children placed by their x/y, like Figma). */
+  layout?: 'flex' | 'absolute';
   direction?: 'row' | 'column';
   gap?: number;
   align?: Align;
@@ -93,6 +95,8 @@ export interface UINode {
   x: number;
   y: number;
   text?: string;
+  /** Rich inline text (sanitized spans with inline styles), e.g. from imported sites. Takes precedence over text when rendering. */
+  html?: string;
   src?: string;
   icon?: string;
   placeholder?: string;
@@ -137,8 +141,21 @@ export interface Meta {
   includeCheck: boolean;
 }
 
+export interface FontFace {
+  family: string;
+  /** data: URL of the font file (embedded so the editor can render it) */
+  src: string;
+  /** original URL, for the prompt/CSS export */
+  url: string;
+  weight?: string;
+  style?: string;
+  unicodeRange?: string;
+}
+
 export interface Design {
   version: 1;
+  /** Embedded web fonts (imported sites) */
+  fonts?: FontFace[];
   name: string;
   tokens: Tokens;
   artboard: { width: number; height: number; background: string };

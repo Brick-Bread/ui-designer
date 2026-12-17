@@ -280,7 +280,7 @@ input[type="range"] { flex: 1; accent-color: var(--ui-sel); min-width: 0; }
 .canvas-stage { position: relative; margin: 0 auto; }
 .artboard-label { position: absolute; color: var(--ui-dim); font-size: 11px; display: flex; gap: 8px; align-items: center; }
 .artboard-wrap { position: absolute; transform-origin: 0 0; }
-.artboard { position: relative; box-shadow: 0 0 0 1px rgba(255,255,255,.06), 0 30px 80px -20px rgba(0,0,0,.6); overflow: hidden; }
+.artboard { color-scheme: light; font-size: 16px; line-height: normal; text-align: left; position: relative; box-shadow: 0 0 0 1px rgba(255,255,255,.06), 0 30px 80px -20px rgba(0,0,0,.6); overflow: hidden; }
 .artboard *, .artboard *::before, .artboard *::after { box-sizing: border-box; }
 .artboard.is-edit { cursor: default; }
 .artboard.is-edit [data-node] { user-select: none; }
@@ -386,7 +386,7 @@ a.btn { text-decoration: none; }
 
 /* Mini previews */
 .mini { position: relative; overflow: hidden; border-radius: 6px; flex-shrink: 0; pointer-events: none; }
-.mini-artboard { position: absolute; left: 0; top: 0; transform-origin: 0 0; text-align: left; font-size: 12px; line-height: 1.4; letter-spacing: normal; white-space: normal; }
+.mini-artboard { color-scheme: light; position: absolute; left: 0; top: 0; transform-origin: 0 0; text-align: left; font-size: 16px; line-height: normal; letter-spacing: normal; white-space: normal; }
 .mini-artboard *, .mini-artboard *::before, .mini-artboard *::after { box-sizing: border-box; }
 .mini-artboard h2, .mini-artboard p { margin: 0; }
 .mini-heavy { display: flex; height: 100%; }
@@ -418,3 +418,7 @@ a.btn { text-decoration: none; }
 .proj-actions { position: absolute; right: 0; bottom: 4px; display: flex; gap: 2px; }
 .lbtn.danger:hover { color: var(--ui-bad); }
 .proj-empty { grid-column: 1 / -1; display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 60px; color: var(--ui-dim); }
+
+/* Full-size preview tab */
+body.view-page { overflow: auto; background: #fff; }
+.view-artboard { position: relative; box-shadow: none; overflow: hidden; margin: 0; }

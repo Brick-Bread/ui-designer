@@ -1,6 +1,6 @@
 import { memo, useEffect, useRef, useState } from 'react';
 import type { Design, UINode } from '../types';
-import { resolveColor, toReact, tokenVars } from '../render';
+import { fontFaceCss, resolveColor, toReact, tokenVars } from '../render';
 import { NodeView } from './NodeView';
 import { ensureFont } from '../actions';
 import { tokenColor } from '../color';
@@ -33,6 +33,7 @@ export const Mini = memo(function Mini({ design, width, aspect = 0.625 }: { desi
 
   return (
     <div ref={ref} className="mini" style={{ width, height, background: bg.startsWith('$') ? '#eee' : resolveColor(bg) }} aria-hidden>
+      {visible && design.fonts?.length ? <style>{fontFaceCss(design.fonts)}</style> : null}
       {visible && (heavy ? (
         reference ? <img src={reference.src} alt="" style={{ width: '100%', display: 'block' }} /> : <div className="mini-heavy">{design.tokens.colors.slice(0, 6).map((c) => <i key={c.name} style={{ background: c.value }} />)}</div>
       ) : (

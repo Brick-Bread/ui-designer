@@ -17,6 +17,7 @@ export function ImportModal() {
   const [url, setUrl] = useState('');
   const [width, setWidth] = useState(1440);
   const [shot, setShot] = useState(true);
+  const [mode, setMode] = useState<'exact' | 'flow'>('exact');
   const [proxy, setProxy] = useState(() => localStorage.getItem(PROXY_KEY) ?? '');
   const [status, setStatus] = useState<{ text: string; err?: boolean } | null>(null);
   const [busy, setBusy] = useState(false);
@@ -34,7 +35,7 @@ export function ImportModal() {
     localStorage.setItem(PROXY_KEY, proxy);
     setBusy(true);
     try {
-      await importFromUrl(url, width, shot, proxy, (text) => setStatus({ text }));
+      await importFromUrl(url, width, shot, proxy, (text) => setStatus({ text }), mode);
     } catch (e) {
       setStatus({ text: (e as Error).message || String(e), err: true });
     } finally {
@@ -117,6 +118,13 @@ export function ImportModal() {
               </select>
               <button className="btn primary" onClick={go} disabled={busy || !url.trim()}>{busy ? 'Importing…' : 'Import'}</button>
             </div>
+            <div className="imp-row">
+              <div className="seg">
+                <button className={mode === 'exact' ? 'on' : ''} onClick={() => setMode('exact')} title="Every element keeps its exact position, size and font. Edit by moving things freely.">Exact copy</button>
+                <button className={mode === 'flow' ? 'on' : ''} onClick={() => setMode('flow')} title="Converted to flex/grid layouts that reflow when you edit. Less exact.">Editable layout</button>
+              </div>
+              <span className="dim">{mode === 'exact' ? 'Pixel-faithful: exact positions, real web fonts.' : 'Reflowing flex/grid layout; some drift.'}</span>
+            </div>
             <Check checked={shot} onChange={setShot} label="Add a reference screenshot (via image.thum.io; public pages only)" />
             <p>
               Imports the whole page, measured at the chosen width. Scripts are stripped for safety, so pages that build themselves with
@@ -125,7 +133,7 @@ export function ImportModal() {
             {!extension && (
               <div className="imp-row">
                 <input className="txt mono" placeholder="Optional own proxy, e.g. https://my-proxy.workers.dev/?url={url}" value={proxy} onChange={(e) => setProxy(e.target.value)} disabled={busy} />
-                <span className="dim">Without the extension, pages are fetched through api.allorigins.win{proxy.includes('{url}') ? ' (after your proxy)' : ''}.</span>
+                <span className="dim">Without the extension, pages are fetched directly when the site allows it, otherwise through {proxy.includes('{url}') ? 'your proxy, then ' : ''}api.allorigins.win or r.jina.ai.</span>
               </div>
             )}
             {status && <p className={'imp-status' + (status.err ? ' err' : '')}>{status.text}</p>}
