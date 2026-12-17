@@ -76,15 +76,23 @@ export function ImportModal() {
               </p>
             )}
             <div className="imp-row">
-              <a className="btn primary" href={install.href} target={install.oneClick ? '_blank' : undefined} rel="noreferrer" onClick={() => !install.oneClick && setHowto(true)}>
+              {/* Firefox only shows its install prompt for a same-tab navigation to the .xpi (no target/rel), so no target here */}
+              <a className="btn primary" href={install.href} target={install.oneClick && !isFirefox ? '_blank' : undefined} rel={install.oneClick && !isFirefox ? 'noreferrer' : undefined} onClick={() => !install.oneClick && setHowto(true)}>
                 {extension ? 'Update' : install.label}
               </a>
               <a className="btn" href={zip(isFirefox ? 'chrome' : 'firefox')} onClick={() => setHowto(true)}>{isFirefox ? 'Chrome / Edge zip' : 'Firefox zip'}</a>
+              {isFirefox && FIREFOX_XPI && <a className="btn" href={FIREFOX_XPI} download="ui-designer-firefox.xpi" onClick={() => setHowto(true)}>Download .xpi</a>}
               <button className="btn" onClick={() => setHowto(!howto)}>How to install</button>
             </div>
             {howto && (
               <ol>
-                {isFirefox ? (
+                {isFirefox && FIREFOX_XPI ? (
+                  <>
+                    <li>Click <b>Add to Firefox</b>, then <b>Continue to Installation</b> → <b>Add</b>.</li>
+                    <li>If Firefox only shows “prevented this site…” with an OK button: click <b>Download .xpi</b>, open <code>about:addons</code>, click the ⚙ gear → <b>Install Add-on From File…</b> and pick the file. You can also drag the file onto any Firefox window.</li>
+                    <li>Reload this page. The badge above turns green.</li>
+                  </>
+                ) : isFirefox ? (
                   <>
                     <li>Unzip <code>ui-designer-firefox.zip</code>.</li>
                     <li>Open <code>about:debugging#/runtime/this-firefox</code> → <b>Load Temporary Add-on…</b> → pick <code>manifest.json</code>.</li>
