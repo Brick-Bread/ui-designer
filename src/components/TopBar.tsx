@@ -3,6 +3,7 @@ import { useStore } from '../store';
 import type { Design } from '../types';
 import { defaultMeta } from '../defaults';
 import { download } from '../actions';
+import { createProject } from '../projects';
 import { slug } from '../tree';
 import { DEVICES } from './Inspector';
 import { Icon } from './controls';
@@ -16,15 +17,15 @@ export function TopBar() {
   const canUndo = useStore((s) => s.past.length > 0);
   const canRedo = useStore((s) => s.future.length > 0);
   const saveError = useStore((s) => s.saveError);
-  const { set, update, undo, redo, replaceDesign } = useStore.getState();
+  const { set, update, undo, redo } = useStore.getState();
   const file = useRef<HTMLInputElement>(null);
 
   const importFile = async (f: File) => {
     try {
       const d = JSON.parse(await f.text()) as Design;
       if (d.version !== 1 || !Array.isArray(d.nodes) || !d.tokens) throw new Error('Not a ui-designer file');
-      replaceDesign({ ...d, meta: { ...defaultMeta(), ...d.meta } });
-      set({ fitRequest: Date.now() });
+      await createProject({ ...d, meta: { ...defaultMeta(), ...d.meta } });
+      set({ newOpen: false, projectsOpen: false });
     } catch (e) {
       alert('Could not import: ' + (e as Error).message);
     }
@@ -36,7 +37,8 @@ export function TopBar() {
         <span className="logo" aria-hidden><svg viewBox="0 0 32 32" width="22" height="22"><rect x="3" y="3" width="26" height="26" rx="5" fill="#e8e4dc" /><path d="M10 22V10h6a5 5 0 010 10h-3" stroke="#141413" strokeWidth="3" fill="none" /></svg></span>
         <span className="brand">ui designer</span>
         <span className="sep" />
-        <input className="doc-name" value={name} onChange={(e) => update((d) => { d.name = e.target.value; })} />
+        <button className="btn" onClick={() => set({ projectsOpen: true })} title="All projects"><Icon d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z" /> Projects</button>
+        <button className="btn" onClick={() => set({ newOpen: true })} title="New project (Alt+N)"><Icon d="M12 5v14M5 12h14" /> New</button>
       </div>
       <div className="tb-mid">
         <button className="ibtn" disabled={!canUndo} onClick={undo} title="Undo (⌘Z)"><Icon d="M9 14L4 9l5-5M4 9h11a5 5 0 010 10h-3" /></button>
@@ -60,7 +62,7 @@ export function TopBar() {
         <button className={'ibtn' + (snap ? ' on' : '')} onClick={() => set({ snap: !snap })} title="Snap to spacing grid"><Icon d="M4 4h4v4H4zM16 4h4v4h-4zM4 16h4v4H4zM16 16h4v4h-4zM8 6h8M6 8v8M18 8v8M8 18h8" /></button>
       </div>
       <div className="tb-right">
-        <input ref={file} type="file" accept="application/json,.json" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) importFile(f); e.target.value = ''; }} />
+        <input ref={file} id="open-file-input" type="file" accept="application/json,.json" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) importFile(f); e.target.value = ''; }} />
         {saveError && <span className="save-err" title="The design is too big for browser storage (usually a large screenshot). Use Export to keep it.">Not autosaved</span>}
         <button className="btn" onClick={() => set({ importOpen: true })} title="Import a website from a link or the browser extension">Import site</button>
         <button className="btn" onClick={() => file.current?.click()} title="Open a .uidesign.json file">Open</button>

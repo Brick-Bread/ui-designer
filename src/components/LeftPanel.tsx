@@ -5,6 +5,7 @@ import { BLOCKS, THEMES, TEMPLATES, cloneTokens, designFromTemplate, makeNode } 
 import { ensureFont, insertNode, moveNode, type DropPos } from '../actions';
 import { findNode, isContainer } from '../tree';
 import { DND_MIME } from './Canvas';
+import { createProject } from '../projects';
 import { Icon } from './controls';
 
 const PRIMS: { type: NodeType; label: string; icon: string }[] = [
@@ -152,9 +153,7 @@ function LayerRow({ node, depth, drop, setDrop }: { node: UINode; depth: number;
 
 function PresetsTab() {
   const tokens = useStore((s) => s.design.tokens);
-  const nodes = useStore((s) => s.design.nodes);
   const update = useStore((s) => s.update);
-  const replace = useStore((s) => s.replaceDesign);
   useEffect(() => { THEMES.forEach((t) => { ensureFont(t.tokens.fonts.heading); ensureFont(t.tokens.fonts.body); }); }, []);
   const active = THEMES.find((t) => JSON.stringify(t.tokens.colors) === JSON.stringify(tokens.colors))?.name;
   return (
@@ -176,14 +175,10 @@ function PresetsTab() {
           );
         })}
       </div>
-      <div className="label">Templates <span className="dim">replaces the whole design</span></div>
+      <div className="label">Templates <span className="dim">opens as a new project</span></div>
       <div className="block-list">
         {TEMPLATES.map((t) => (
-          <button key={t.id} className="block tpl" onClick={() => {
-            if (nodes.length && !confirm(`Replace the current design with "${t.name}"? You can undo this.`)) return;
-            replace(designFromTemplate(t.id));
-            useStore.getState().set({ fitRequest: Date.now() });
-          }}>
+          <button key={t.id} className="block tpl" onClick={() => void createProject(designFromTemplate(t.id))}>
             <b>{t.name}</b>
             <span className="dim">{t.blurb} · {t.theme}</span>
           </button>

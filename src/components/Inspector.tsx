@@ -54,7 +54,7 @@ function ArtboardSettings() {
       </Section>
       <div className="empty-hint">
         <p>Select something on the canvas to style it.</p>
-        <p className="dim">Shortcuts: <kbd>⌘Z</kbd> undo · <kbd>⌘⇧Z</kbd> redo · <kbd>⌘D</kbd> duplicate · <kbd>⌘C</kbd>/<kbd>⌘V</kbd> copy/paste · <kbd>Del</kbd> delete · arrows nudge · <kbd>P</kbd> preview · <kbd>Esc</kbd> deselect</p>
+        <p className="dim">Shortcuts: <kbd>⌘Z</kbd> undo · <kbd>⌘⇧Z</kbd> redo · <kbd>⌘D</kbd> duplicate · <kbd>⌘C</kbd>/<kbd>⌘V</kbd> copy/paste · <kbd>Del</kbd> delete · arrows nudge · <kbd>P</kbd> preview · <kbd>Esc</kbd> deselect · <kbd>Alt N</kbd> new project · <kbd>Alt W</kbd> close tab · <kbd>⌘/Ctrl Alt ←→</kbd> switch tabs</p>
       </div>
     </>
   );

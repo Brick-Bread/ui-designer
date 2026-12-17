@@ -14,7 +14,6 @@ const isFirefox = typeof navigator !== 'undefined' && /firefox/i.test(navigator.
 export function ImportModal() {
   const set = useStore((s) => s.set);
   const extension = useStore((s) => s.extension);
-  const nodes = useStore((s) => s.design.nodes.length);
   const [url, setUrl] = useState('');
   const [width, setWidth] = useState(1440);
   const [shot, setShot] = useState(true);
@@ -32,7 +31,6 @@ export function ImportModal() {
 
   const go = async () => {
     if (!url.trim() || busy) return;
-    if (nodes && !confirm('Importing replaces the current design. You can undo it afterwards. Continue?')) return;
     localStorage.setItem(PROXY_KEY, proxy);
     setBusy(true);
     try {
@@ -53,7 +51,7 @@ export function ImportModal() {
       <div className="modal narrow">
         <header className="modal-h">
           <b>Import a website</b>
-          <span className="dim">Turns a real page into an editable design.</span>
+          <span className="dim">Turns a real page into an editable design, opened as a new project.</span>
           <span className="grow" />
           <button className="ibtn" onClick={() => !busy && set({ importOpen: false })} title="Close (Esc)">✕</button>
         </header>

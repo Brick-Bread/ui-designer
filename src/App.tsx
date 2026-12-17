@@ -10,6 +10,10 @@ import { CheckPanel } from './components/CheckPanel';
 import { Timeline } from './components/Timeline';
 import { PromptModal } from './components/PromptModal';
 import { ImportModal } from './components/ImportModal';
+import { TabBar } from './components/TabBar';
+import { NewProjectModal } from './components/NewProjectModal';
+import { ProjectsScreen } from './components/ProjectsScreen';
+import { closeTab, cycleTab } from './projects';
 import { copySelected, deleteSelected, duplicateSelected, ensureFont, paste } from './actions';
 import { findNode, isRootId, walk } from './tree';
 import { runCheck } from './humanity';
@@ -29,8 +33,12 @@ function useShortcuts() {
       const el = e.target as HTMLElement;
       if (el.closest('input, textarea, select, [contenteditable="true"]')) return;
       const st = useStore.getState();
-      if (st.promptOpen || st.importOpen) return;
       const mod = e.metaKey || e.ctrlKey;
+      // Project shortcuts (Alt-based to avoid browser clashes; e.code so macOS Option chars don't matter)
+      if (e.altKey && !mod && e.code === 'KeyN') { e.preventDefault(); st.set({ newOpen: true }); return; }
+      if (e.altKey && !mod && e.code === 'KeyW' && st.projectId && !st.home) { e.preventDefault(); void closeTab(st.projectId); return; }
+      if (e.altKey && mod && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) { e.preventDefault(); cycleTab(e.key === 'ArrowLeft' ? -1 : 1); return; }
+      if (st.promptOpen || st.importOpen || st.newOpen || st.projectsOpen || st.home) return;
       const k = e.key.toLowerCase();
       if (mod && k === 'z') { e.preventDefault(); e.shiftKey ? st.redo() : st.undo(); return; }
       if (mod && k === 'y') { e.preventDefault(); st.redo(); return; }
@@ -95,11 +103,15 @@ export default function App() {
   useShortcuts();
   const promptOpen = useStore((s) => s.promptOpen);
   const importOpen = useStore((s) => s.importOpen);
+  const newOpen = useStore((s) => s.newOpen);
+  const projectsOpen = useStore((s) => s.projectsOpen);
+  const home = useStore((s) => s.home);
   const toastMsg = useStore((s) => s.toast);
   const mode = useStore((s) => s.mode);
   return (
     <div className={'app mode-' + mode}>
       <TopBar />
+      <TabBar />
       <div className="main">
         <LeftPanel />
         <div className="center">
@@ -109,6 +121,8 @@ export default function App() {
         <RightPanel />
       </div>
       {promptOpen && <PromptModal />}
+      {(projectsOpen || home) && <ProjectsScreen />}
+      {newOpen && <NewProjectModal />}
       {importOpen && <ImportModal />}
       {toastMsg && <div className="toast" role="status">{toastMsg}</div>}
     </div>

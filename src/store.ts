@@ -1,20 +1,10 @@
 import { create } from 'zustand';
 import { produce, type Draft } from 'immer';
 import type { Design } from './types';
-import { designFromTemplate, defaultMeta } from './defaults';
+import { designFromTemplate } from './defaults';
+import type { Tab } from './projects';
 
-const KEY = 'ui-designer:design:v1';
-
-function load(): Design {
-  try {
-    const raw = localStorage.getItem(KEY);
-    if (raw) {
-      const d = JSON.parse(raw) as Design;
-      if (d && d.version === 1 && Array.isArray(d.nodes)) return { ...d, meta: { ...defaultMeta(), ...d.meta } };
-    }
-  } catch { /* corrupted storage — start fresh */ }
-  return designFromTemplate('hero');
-}
+// The real design is loaded from IndexedDB by initProjects() (src/projects.ts) before first render.
 
 export type LeftTab = 'insert' | 'layers' | 'presets';
 export type RightTab = 'design' | 'animate' | 'tokens' | 'check';
@@ -43,6 +33,12 @@ interface State {
   extension: string | null;
   toast: string | null;
   saveError: boolean;
+  projectId: string | null;
+  tabs: Tab[];
+  /** No project open: show the Projects screen as the home page */
+  home: boolean;
+  projectsOpen: boolean;
+  newOpen: boolean;
   set: (p: Partial<State>) => void;
   /** record: true = always push history, false = never, 'coalesce' (default) = group rapid edits */
   update: (recipe: (d: Draft<Design>) => void, opts?: { record?: boolean | 'coalesce' }) => void;
@@ -53,7 +49,7 @@ interface State {
 }
 
 export const useStore = create<State>((set, get) => ({
-  design: load(),
+  design: designFromTemplate('blank'),
   selectedId: null,
   hoverId: null,
   editingTextId: null,
@@ -76,6 +72,11 @@ export const useStore = create<State>((set, get) => ({
   extension: null,
   toast: null,
   saveError: false,
+  projectId: null,
+  tabs: [],
+  home: false,
+  projectsOpen: false,
+  newOpen: false,
   set: (p) => set(p),
   update: (recipe, opts = {}) => {
     const { design, past, lastRecord } = get();
@@ -110,15 +111,3 @@ export const useStore = create<State>((set, get) => ({
     set({ design: d, past: [...past.slice(-99), design], future: [], selectedId: null, selectedAnimId: null, lastRecord: 0 });
   },
 }));
-
-// Autosave (debounced)
-let t: ReturnType<typeof setTimeout> | undefined;
-useStore.subscribe((s, prev) => {
-  if (s.design === prev.design) return;
-  clearTimeout(t);
-  t = setTimeout(() => {
-    let ok = true;
-    try { localStorage.setItem(KEY, JSON.stringify(s.design)); } catch { ok = false; /* quota exceeded */ }
-    if (useStore.getState().saveError === ok) useStore.setState({ saveError: !ok });
-  }, 400);
-});

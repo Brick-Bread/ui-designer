@@ -53,7 +53,9 @@ Copy it or download it as `.md`. The CSS and JSON tabs can be downloaded on thei
 
 ![Imported site](docs/import.png)
 
-**Your work is safe.** The design autosaves to your browser, undo/redo keeps 100 steps, and you can export and import designs as `.uidesign.json` files.
+**Multiple projects.** Open projects sit in tabs above the canvas, each with its own undo history. **All projects** shows every saved project with live thumbnails, plus search, rename, duplicate and delete. **New** (or `Alt+N`) opens a picker: a blank project (choose a device and style preset), a template, a website import, or a `.uidesign.json` file. Imports and opened files always become new projects, so nothing gets overwritten.
+
+**Your work is safe.** Projects autosave to your browser's IndexedDB, which has room for large imported sites and screenshots. Undo/redo keeps 100 steps per tab, and **Export** / **Open** move designs between machines as `.uidesign.json` files.
 
 ## Keyboard shortcuts
 
@@ -67,6 +69,9 @@ Copy it or download it as `.md`. The CSS and JSON tabs can be downloaded on thei
 | `Enter` / double-click | Edit text |
 | `P` | Toggle preview |
 | `Esc` | Deselect / leave preview |
+| `Alt N` | New project |
+| `Alt W` | Close tab (the project stays saved) |
+| `⌘/Ctrl Alt ←/→` | Previous / next tab |
 | Hold `Alt` while dragging | Skip grid snapping |
 
 ## Browser extension
@@ -104,6 +109,7 @@ src/
   render.ts       node → CSS (single source for canvas + export)
   animation.ts    keyframes, easing presets, spring → linear()
   humanity.ts     the anti-AI-look checker
+  projects.ts     multi-project storage (IndexedDB), tabs
   importer/       page reader (grab.js), payload → design, link import
 extension/        browser extension (Chrome + Firefox, Manifest V3)
   prompt.ts       Claude prompt + CSS export

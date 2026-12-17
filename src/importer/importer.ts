@@ -1,6 +1,7 @@
 import grabSrc from './grab.js?raw';
 import { useStore } from '../store';
 import { isPayload, payloadToDesign, type Payload } from './convert';
+import { createProject } from '../projects';
 
 type Grab = (doc: Document, win: Window, opts?: { url?: string; maxNodes?: number }) => Payload;
 let grabFn: Grab | null = null;
@@ -152,10 +153,9 @@ export async function importPayload(p: Payload, opts: { screenshot: boolean }, o
     }
   }
   const design = payloadToDesign(p, shot);
-  const st = useStore.getState();
-  st.replaceDesign(design);
-  st.set({ fitRequest: Date.now(), mode: 'edit', importOpen: false, leftTab: 'layers' });
-  toast(`Imported ${p.count} element${p.count === 1 ? '' : 's'}${p.truncated ? ' (page was large, so it was cut short)' : ''}${shot ? '. The screenshot is a hidden layer at the bottom of Layers' : ''}. Undo with ⌘Z.`, 9000);
+  await createProject(design);
+  useStore.getState().set({ importOpen: false, newOpen: false, projectsOpen: false, leftTab: 'layers' });
+  toast(`Opened as a new project: imported ${p.count} element${p.count === 1 ? '' : 's'}${p.truncated ? ' (page was large, so it was cut short)' : ''}${shot ? '. The screenshot is a hidden layer at the bottom of Layers' : ''}. `, 9000);
 }
 
 export async function importFromUrl(rawUrl: string, width: number, screenshot: boolean, customProxy: string, onStatus: (s: string) => void) {
